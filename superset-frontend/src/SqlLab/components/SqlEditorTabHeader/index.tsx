@@ -16,12 +16,12 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { useMemo, FC } from 'react';
+import { useMemo, useState, useCallback, FC } from 'react';
 
 import { bindActionCreators } from 'redux';
 import { useSelector, shallowEqual } from 'react-redux';
 import { useAppDispatch } from 'src/views/store';
-import { MenuDotsDropdown } from '@superset-ui/core/components';
+import { MenuDotsDropdown, Input, Modal } from '@superset-ui/core/components';
 import { Menu, MenuItemType } from '@superset-ui/core/components/Menu';
 import { t } from '@apache-superset/core/translation';
 import { QueryState } from '@superset-ui/core';
@@ -107,14 +107,24 @@ const SqlEditorTabHeader: FC<Props> = ({ queryEditor }) => {
     [dispatch],
   );
 
-  function renameTab() {
-    // TODO: Replace native prompt with a proper modal dialog
-    // eslint-disable-next-line no-alert
-    const newTitle = prompt(t('Enter a new title for the tab'));
-    if (newTitle) {
-      actions.queryEditorSetTitle(qe, newTitle, qe.id);
+  const [renameModalVisible, setRenameModalVisible] = useState(false);
+  const [tabTitle, setTabTitle] = useState(qe.name);
+
+  const openRenameModal = useCallback(() => {
+    setTabTitle(qe.name);
+    setRenameModalVisible(true);
+  }, [qe.name]);
+
+  const closeRenameModal = useCallback(() => {
+    setRenameModalVisible(false);
+  }, []);
+
+  const handleRename = useCallback(() => {
+    if (tabTitle) {
+      actions.queryEditorSetTitle(qe, tabTitle, qe.id);
     }
-  }
+    setRenameModalVisible(false);
+  }, [actions, qe, tabTitle]);
   const getStatusColor = (state: QueryState, theme: SupersetTheme): string => {
     const statusColors: Record<QueryState, string> = {
       [QueryState.Running]: theme.colorInfo,
@@ -158,7 +168,7 @@ const SqlEditorTabHeader: FC<Props> = ({ queryEditor }) => {
               } as MenuItemType,
               {
                 key: '2',
-                onClick: renameTab,
+                onClick: openRenameModal,
                 'data-test': 'rename-tab-menu-option',
                 label: (
                   <>
@@ -220,6 +230,23 @@ const SqlEditorTabHeader: FC<Props> = ({ queryEditor }) => {
         iconSize="m"
         iconColor={getStatusColor(queryState, theme)}
       />{' '}
+      <Modal
+        name="rename-tab"
+        show={renameModalVisible}
+        title={t('Rename tab')}
+        onHide={closeRenameModal}
+        onHandledPrimaryAction={handleRename}
+        primaryButtonName={t('Save')}
+        disablePrimaryButton={!tabTitle}
+      >
+        <Input
+          data-test="rename-tab-input"
+          value={tabTitle}
+          onChange={(e) => setTabTitle(e.target.value)}
+          onPressEnter={handleRename}
+          autoFocus
+        />
+      </Modal>
     </TabTitleWrapper>
   );
 };

@@ -22,7 +22,9 @@ import {
   Metric,
   ensureIsArray,
   getExtensionsRegistry,
+  getMetricLabel,
   QueryFormData,
+  QueryFormMetric,
 } from '@superset-ui/core';
 import { logging } from '@apache-superset/core/utils';
 import { useEffect, useState } from 'react';
@@ -53,6 +55,32 @@ export const createVerboseMap = (dataset?: Dataset): Record<string, string> => {
     verbose_map[metric.metric_name] = metric.verbose_name || metric.metric_name;
   });
   return verbose_map;
+};
+
+/**
+ * Extracts metric labels from formData and adds them to a verbose_map.
+ * This ensures custom metric labels used in charts are included in the
+ * column display names for the "View as Table" feature.
+ */
+export const addFormDataMetricLabelsToVerboseMap = (
+  verboseMap: Record<string, string>,
+  formData?: QueryFormData,
+): Record<string, string> => {
+  if (!formData) return verboseMap;
+  const result = { ...verboseMap };
+  const metrics: QueryFormMetric[] = [
+    ...ensureIsArray(formData.metric),
+    ...ensureIsArray(formData.metrics),
+    ...ensureIsArray(formData.metric_2),
+    ...ensureIsArray(formData.percent_metrics),
+  ].filter(Boolean);
+  metrics.forEach(metric => {
+    const label = getMetricLabel(metric);
+    if (label && !(label in result)) {
+      result[label] = label;
+    }
+  });
+  return result;
 };
 
 /**
@@ -108,7 +136,10 @@ export const useDatasetDrillInfo = (
           }
         }
 
-        const verbose_map = createVerboseMap(result);
+        const verbose_map = addFormDataMetricLabelsToVerboseMap(
+          createVerboseMap(result),
+          formData,
+        );
 
         setResource({
           status: ResourceStatus.Complete,

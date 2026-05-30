@@ -25,6 +25,7 @@ import {
 import {
   getDatasetId,
   createVerboseMap,
+  addFormDataMetricLabelsToVerboseMap,
   useDatasetDrillInfo,
 } from './datasets';
 
@@ -144,6 +145,86 @@ test('createVerboseMap creates verbose_map from both columns and metrics', () =>
 test('createVerboseMap handles undefined dataset', () => {
   const verboseMap = createVerboseMap(undefined);
   expect(verboseMap).toEqual({});
+});
+
+test('addFormDataMetricLabelsToVerboseMap adds adhoc metric labels', () => {
+  const verboseMap = { col1: 'Column 1' };
+  const formData = {
+    metric: {
+      expressionType: 'SIMPLE',
+      aggregate: 'COUNT',
+      column: { column_name: 'id', columnName: 'id' },
+      label: 'My Custom Count',
+    },
+  } as any;
+
+  const result = addFormDataMetricLabelsToVerboseMap(verboseMap, formData);
+
+  expect(result).toEqual({
+    col1: 'Column 1',
+    'My Custom Count': 'My Custom Count',
+  });
+});
+
+test('addFormDataMetricLabelsToVerboseMap adds saved metric labels', () => {
+  const verboseMap = { col1: 'Column 1' };
+  const formData = {
+    metrics: ['count', 'sum_amount'],
+  } as any;
+
+  const result = addFormDataMetricLabelsToVerboseMap(verboseMap, formData);
+
+  expect(result).toEqual({
+    col1: 'Column 1',
+    count: 'count',
+    sum_amount: 'sum_amount',
+  });
+});
+
+test('addFormDataMetricLabelsToVerboseMap does not override existing verbose_map entries', () => {
+  const verboseMap = { count: 'Total Count' };
+  const formData = {
+    metrics: ['count'],
+  } as any;
+
+  const result = addFormDataMetricLabelsToVerboseMap(verboseMap, formData);
+
+  expect(result).toEqual({
+    count: 'Total Count',
+  });
+});
+
+test('addFormDataMetricLabelsToVerboseMap handles multiple metric fields', () => {
+  const verboseMap = {};
+  const formData = {
+    metric: {
+      expressionType: 'SIMPLE',
+      aggregate: 'SUM',
+      column: { column_name: 'revenue', columnName: 'revenue' },
+      label: 'Total Revenue',
+    },
+    percent_metrics: ['count'],
+  } as any;
+
+  const result = addFormDataMetricLabelsToVerboseMap(verboseMap, formData);
+
+  expect(result).toEqual({
+    'Total Revenue': 'Total Revenue',
+    count: 'count',
+  });
+});
+
+test('addFormDataMetricLabelsToVerboseMap returns original map when formData is undefined', () => {
+  const verboseMap = { col1: 'Column 1' };
+  const result = addFormDataMetricLabelsToVerboseMap(verboseMap, undefined);
+  expect(result).toEqual({ col1: 'Column 1' });
+});
+
+test('addFormDataMetricLabelsToVerboseMap handles formData with no metrics', () => {
+  const verboseMap = { col1: 'Column 1' };
+  const formData = { viz_type: 'pie' } as any;
+  const result = addFormDataMetricLabelsToVerboseMap(verboseMap, formData);
+  expect(result).toEqual({ col1: 'Column 1' });
 });
 
 test('useDatasetDrillInfo fetches dataset drill info successfully', async () => {
@@ -446,5 +527,39 @@ test('useDatasetDrillInfo falls back to REST API when extension exists but formD
   expect(result.current.result).toEqual({
     ...mockDataset,
     verbose_map: { col1: 'Column 1' },
+  });
+});
+
+test('useDatasetDrillInfo includes custom metric labels from formData in verbose_map', async () => {
+  const mockDataset = {
+    id: 123,
+    columns: [{ column_name: 'category', verbose_name: 'Category' }],
+    metrics: [],
+  };
+
+  mockedCachedSupersetGet.mockResolvedValue({
+    json: { result: mockDataset },
+  } as any);
+
+  const formData = {
+    viz_type: 'pie',
+    datasource: '123__table',
+    metric: {
+      expressionType: 'SIMPLE',
+      aggregate: 'COUNT',
+      column: { column_name: 'id', columnName: 'id' },
+      label: 'Total Revenue',
+    },
+  } as any;
+
+  const { result } = renderHook(() => useDatasetDrillInfo(123, 456, formData));
+
+  await waitFor(() => {
+    expect(result.current.status).toBe('complete');
+  });
+
+  expect(result.current.result?.verbose_map).toEqual({
+    category: 'Category',
+    'Total Revenue': 'Total Revenue',
   });
 });

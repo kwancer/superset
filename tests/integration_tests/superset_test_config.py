@@ -63,6 +63,8 @@ if make_url(SQLALCHEMY_DATABASE_URI).get_backend_name() == "sqlite":
 PRESTO_POLL_INTERVAL = 0.1
 HIVE_POLL_INTERVAL = 0.1
 
+SMTP_PASSWORD = "superset"  # noqa: S105
+
 SQL_MAX_ROW = 50000
 SQLLAB_CTAS_NO_LIMIT = True  # SQL_MAX_ROW will not take effect for the CTA queries
 FEATURE_FLAGS = {

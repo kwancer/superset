@@ -165,7 +165,8 @@ export interface BaseSelectProps extends AntdExposedProps {
 
   value?: SelectValue | null;
 
-  ref: Ref<RefSelectProps>;
+  // Forward-compat: TS 6.0 forwardRef Omits 'ref' from props; optional avoids the mismatch
+  ref?: Ref<RefSelectProps>;
 
   dropdownStyle?: React.CSSProperties;
 }

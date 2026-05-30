@@ -18,16 +18,16 @@
  */
 import {
   forwardRef,
+  ForwardedRef,
   FocusEvent,
-  RefObject,
   useEffect,
   useMemo,
   useState,
   useCallback,
   useRef,
   ClipboardEvent,
-  Ref,
   ReactElement,
+  RefObject,
 } from 'react';
 
 import { t } from '@apache-superset/core/translation';
@@ -124,7 +124,8 @@ const Select = forwardRef(
       virtual = undefined,
       ...props
     }: SelectProps,
-    ref: Ref<RefSelectProps>,
+    // Forward-compat: TS 6.0 tightens forwardRef — ref can be a callback or null
+    ref: ForwardedRef<RefSelectProps>,
   ) => {
     const isSingleMode = mode === 'single';
     const shouldShowSearch = allowNewOptions ? true : showSearch;
@@ -187,19 +188,31 @@ const Select = forwardRef(
 
     const mappedMode = isSingleMode ? undefined : 'multiple';
 
+    // Forward-compat: TS 6.0 requires sort callbacks to accept the exact
+    // element type of the array (DefaultOptionType via SelectOptionsType).
+    // The underlying helpers only access .value/.label, which exist on both types.
+    type OptionItem = SelectOptionsType[number];
+
     const sortSelectedFirst = useCallback(
-      (a: AntdLabeledValue, b: AntdLabeledValue) =>
-        sortSelectedFirstHelper(a, b, selectValue),
+      (a: OptionItem, b: OptionItem) =>
+        sortSelectedFirstHelper(
+          a as AntdLabeledValue,
+          b as AntdLabeledValue,
+          selectValue,
+        ),
       [selectValue],
     );
 
     const sortComparatorWithSearch = useCallback(
-      (a: AntdLabeledValue, b: AntdLabeledValue) =>
+      (a: OptionItem, b: OptionItem) =>
         sortComparatorWithSearchHelper(
-          a,
-          b,
+          a as AntdLabeledValue,
+          b as AntdLabeledValue,
           inputValue,
-          sortSelectedFirst,
+          sortSelectedFirst as (
+            a: AntdLabeledValue,
+            b: AntdLabeledValue,
+          ) => number,
           sortComparator,
         ),
       [inputValue, sortComparator, isDropdownVisible],
@@ -381,8 +394,16 @@ const Select = forwardRef(
       onDeselect?.(value, option);
     };
 
-    const handleFilterOption = (search: string, option: AntdLabeledValue) =>
-      handleFilterOptionHelper(search, option, optionFilterProps, filterOption);
+    // Forward-compat: TS 6.0 — antd FilterFunc makes option param optional
+    const handleFilterOption = (search: string, option?: OptionItem) =>
+      option
+        ? handleFilterOptionHelper(
+            search,
+            option as AntdLabeledValue,
+            optionFilterProps,
+            filterOption,
+          )
+        : true;
 
     const handleOnSearch = debounce((search: string) => {
       const searchValue = search.trim();
@@ -427,7 +448,7 @@ const Select = forwardRef(
               : null;
           }
 
-          return handleFilterOption(search, option as AntdLabeledValue)
+          return handleFilterOption(search, option as OptionItem)
             ? option
             : null;
         })
@@ -519,7 +540,8 @@ const Select = forwardRef(
               handleSelectAll();
             }}
           >
-            {t('Select all')} {`(${formatNumber('SMART_NUMBER', bulkSelectCounts.selectable)})`}
+            {t('Select all')}{' '}
+            {`(${formatNumber('SMART_NUMBER', bulkSelectCounts.selectable)})`}
           </Button>
           <Button
             type="link"
@@ -536,7 +558,8 @@ const Select = forwardRef(
               handleDeselectAll();
             }}
           >
-            {t('Clear')} {`(${formatNumber('SMART_NUMBER', bulkSelectCounts.deselectable)})`}
+            {t('Clear')}{' '}
+            {`(${formatNumber('SMART_NUMBER', bulkSelectCounts.deselectable)})`}
           </Button>
         </StyledBulkActionsContainer>
       ),
@@ -763,13 +786,16 @@ const Select = forwardRef(
           mode={mappedMode}
           notFoundContent={isLoading ? t('Loading...') : notFoundContent}
           onBlur={handleOnBlur}
-          onDeselect={handleOnDeselect}
+          // Forward-compat: TS 6.0 widens SelectHandler's value param to unknown
+          onDeselect={
+            handleOnDeselect as (value: unknown, option: unknown) => void
+          }
           onOpenChange={handleOnDropdownVisibleChange}
-          // @ts-expect-error
+          // @ts-ignore — onPaste accepted in TS 6.0 but not in 5.4.5
           onPaste={onPaste}
           onPopupScroll={undefined}
           onSearch={shouldShowSearch ? handleOnSearch : undefined}
-          onSelect={handleOnSelect}
+          onSelect={handleOnSelect as (value: unknown, option: unknown) => void}
           onClear={handleClear}
           placeholder={placeholder}
           tokenSeparators={tokenSeparators}

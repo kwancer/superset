@@ -55,7 +55,10 @@ class LRUCache<T> {
       throw new TypeError('The LRUCache key must be string.');
     }
     if (this.cache.size >= this.capacity) {
-      this.cache.delete(this.cache.keys().next().value);
+      // Forward-compat: TS 6.0 types Iterator.value as T | undefined; the key
+      // is guaranteed to exist because we checked size >= capacity above
+      const oldest = this.cache.keys().next().value as string;
+      this.cache.delete(oldest);
     }
     this.cache.set(key, value);
   }

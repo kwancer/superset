@@ -227,18 +227,23 @@ function TableCollection<T extends object>({
     [],
   );
 
+  // Forward-compat: TS 6.0 — antd onChange passes SorterResult | SorterResult[]
   const handleTableChange = useCallback(
-    (_pagination: any, _filters: any, sorter: SorterResult) => {
-      if (sorter && sorter.field) {
-        // Convert array field back to dot notation for nested fields
-        const fieldId = Array.isArray(sorter.field)
-          ? sorter.field.join('.')
-          : sorter.field;
+    (
+      _pagination: unknown,
+      _filters: unknown,
+      sorter: SorterResult | SorterResult[],
+    ) => {
+      const single = Array.isArray(sorter) ? sorter[0] : sorter;
+      if (single && single.field) {
+        const fieldId = Array.isArray(single.field)
+          ? single.field.join('.')
+          : single.field;
 
         setSortBy?.([
           {
             id: fieldId,
-            desc: sorter.order === 'descend',
+            desc: single.order === 'descend',
           },
         ] as SortingRule<T>[]);
       }
@@ -278,9 +283,11 @@ function TableCollection<T extends object>({
     onPageChange,
   ]);
 
+  // Forward-compat: TS 6.0 — antd RowClassName uses object, not Record<string, unknown>
   const getRowClassName = useCallback(
-    (record: Record<string, unknown>) =>
-      highlightRowId !== undefined && record?.id === highlightRowId
+    (record: object) =>
+      highlightRowId !== undefined &&
+      (record as Record<string, unknown>)?.id === highlightRowId
         ? 'table-row-highlighted'
         : '',
     [highlightRowId],

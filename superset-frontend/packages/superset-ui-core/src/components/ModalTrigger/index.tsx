@@ -16,7 +16,14 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { forwardRef, useState, ReactNode, MouseEvent } from 'react';
+import {
+  ForwardedRef,
+  forwardRef,
+  useImperativeHandle,
+  useState,
+  ReactNode,
+  MouseEvent,
+} from 'react';
 
 import { Button } from '../Button';
 import { Modal } from '../Modal';
@@ -51,7 +58,8 @@ export interface ModalTriggerRef {
 }
 
 export const ModalTrigger = forwardRef(
-  (props: ModalTriggerProps, ref: ModalTriggerRef | null) => {
+  // Forward-compat: TS 6.0 tightens forwardRef — ref is ForwardedRef, not a custom shape
+  (props: ModalTriggerProps, ref: ForwardedRef<ModalTriggerRef['current']>) => {
     const [showModal, setShowModal] = useState(false);
     const {
       beforeOpen = () => {},
@@ -84,9 +92,11 @@ export const ModalTrigger = forwardRef(
       setShowModal(true);
     };
 
-    if (ref) {
-      ref.current = { close, open, showModal }; // eslint-disable-line
-    }
+    useImperativeHandle(ref, () => ({ close, open, showModal }), [
+      close,
+      open,
+      showModal,
+    ]);
 
     /* eslint-disable jsx-a11y/interactive-supports-focus */
     return (

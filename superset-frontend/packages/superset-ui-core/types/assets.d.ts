@@ -21,3 +21,5 @@ declare module '*.svg';
 declare module '*.png';
 declare module '*.jpg';
 declare module '*.jpeg';
+// Forward-compat: TS 6.0 requires explicit declarations for CSS side-effect imports (TS2882)
+declare module '*.css';

@@ -154,7 +154,8 @@ export interface StatefulChartProps {
   onLoad?: (data: QueryData[]) => void;
   onError?: (error: Error) => void;
   onRenderSuccess?: () => void;
-  onRenderFailure?: (error: Error) => void;
+  // Forward-compat: TS 6.0 widens caught values to unknown; HandlerFunction accepts unknown args
+  onRenderFailure?: (...args: unknown[]) => void;
 
   // Data fetching options
   force?: boolean;

@@ -29,7 +29,8 @@ interface IInteractiveColumn extends HTMLElement {
 export default class InteractiveTableUtils {
   tableRef: HTMLTableElement | null;
 
-  columnRef: IInteractiveColumn | null;
+  // Forward-compat: TS 6.0 enforces strict property init (TS2564); assigned at runtime
+  columnRef!: IInteractiveColumn | null;
 
   setDerivedColumns: Function;
 

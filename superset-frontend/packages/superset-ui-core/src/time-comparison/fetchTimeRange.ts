@@ -104,9 +104,14 @@ export const fetchTimeRange = async (
         ),
     };
   } catch (response) {
-    const clientError = await getClientErrorObject(response);
+    // Forward-compat: TS 6.0 types catch variables as unknown
+    const clientError = await getClientErrorObject(
+      response as Parameters<typeof getClientErrorObject>[0],
+    );
+    const statusText =
+      response instanceof Response ? response.statusText : undefined;
     return {
-      error: clientError.message || clientError.error || response.statusText,
+      error: clientError.message || clientError.error || statusText,
     };
   }
 };

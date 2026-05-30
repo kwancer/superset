@@ -18,8 +18,8 @@
  */
 import {
   cloneElement,
+  ForwardedRef,
   forwardRef,
-  RefObject,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -54,7 +54,8 @@ export const DropdownContainer = forwardRef(
       forceRender,
       style,
     }: DropdownContainerProps,
-    outerRef: RefObject<DropdownRef>,
+    // Forward-compat: TS 6.0 tightens forwardRef — ref can be a callback or null
+    outerRef: ForwardedRef<DropdownRef>,
   ) => {
     const theme = useTheme();
     const { ref, width = 0 } = useResizeDetector<HTMLDivElement>();

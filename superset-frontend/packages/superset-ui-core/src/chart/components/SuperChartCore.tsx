@@ -45,7 +45,8 @@ function IDENTITY<T>(x: T) {
 const EMPTY = () => null;
 
 interface LoadingProps {
-  error: { toString(): string };
+  // Forward-compat: TS 6.0 enforces strict optional compatibility with createLoadableRenderer's LoadingProps
+  error?: { toString(): string };
 }
 
 interface LoadedModules {

@@ -103,7 +103,9 @@ export function mapColumns<T extends object>(
           : 'ascend'
         : undefined) as SortOrder | undefined,
       sorter: !column.disableSortBy,
-      render: (val: CellValue<T>, record: RowWithId<T>): ReactNode => {
+      // Forward-compat: TS 6.0 — antd ColumnType.render receives `object`, not RowWithId<T>
+      render: (val: CellValue<T>, rawRecord: object): ReactNode => {
+        const record = rawRecord as RowWithId<T>;
         if (column.Cell) {
           const cellRenderer = column.Cell as ({
             value,

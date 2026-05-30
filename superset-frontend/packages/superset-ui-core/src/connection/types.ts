@@ -24,12 +24,22 @@ export type Credentials = RequestInit['credentials'];
 export type Endpoint = string;
 export type FetchRetryOptions = {
   retries?: number;
+  // Forward-compat: TS 6.0 requires these signatures to match fetch-retry's
+  // declaration where error and response can be null
   retryDelay?:
     | number
-    | ((attempt: number, error: Error, response: Response) => number);
+    | ((
+        attempt: number,
+        error: Error | null,
+        response: Response | null,
+      ) => number);
   retryOn?:
     | number[]
-    | ((attempt: number, error: Error, response: Response) => boolean);
+    | ((
+        attempt: number,
+        error: Error | null,
+        response: Response | null,
+      ) => boolean);
 };
 export type Headers = { [k: string]: string };
 export type Host = string;

@@ -18,9 +18,9 @@
  */
 import {
   forwardRef,
+  ForwardedRef,
   FocusEvent,
   ReactElement,
-  RefObject,
   UIEvent,
   useEffect,
   useMemo,
@@ -29,6 +29,7 @@ import {
   useCallback,
   useImperativeHandle,
   ClipboardEvent,
+  RefObject,
 } from 'react';
 
 import { t } from '@apache-superset/core/translation';
@@ -146,8 +147,13 @@ const AsyncSelect = forwardRef(
       maxTagCount: propsMaxTagCount,
       ...props
     }: AsyncSelectProps,
-    ref: RefObject<AsyncSelectRef>,
+    // Forward-compat: TS 6.0 tightens forwardRef — ref can be a callback or null
+    ref: ForwardedRef<AsyncSelectRef>,
   ) => {
+    // Forward-compat: TS 6.0 — ForwardedRef can be a callback; use a local ref
+    // for imperative access and pass it to useImperativeHandle + the underlying Select
+    const innerRef = useRef<RefSelectProps>(null);
+
     const isSingleMode = mode === 'single';
     const [selectValue, setSelectValue] = useState(value);
     const [inputValue, setInputValue] = useState('');
@@ -194,30 +200,45 @@ const AsyncSelect = forwardRef(
       inputValueRef.current = inputValue;
     }, [inputValue]);
 
+    // Forward-compat: TS 6.0 requires sort callbacks to accept the exact
+    // element type of the array (DefaultOptionType via SelectOptionsType).
+    // The underlying helpers only access .value/.label, which exist on both types.
+    type OptionItem = SelectOptionsType[number];
+
     const sortSelectedFirst = useCallback(
-      (a: AntdLabeledValue, b: AntdLabeledValue) =>
-        sortSelectedFirstHelper(a, b, selectValueRef.current),
+      (a: OptionItem, b: OptionItem) =>
+        sortSelectedFirstHelper(
+          a as AntdLabeledValue,
+          b as AntdLabeledValue,
+          selectValueRef.current,
+        ),
       [],
     );
 
     const sortComparatorWithSearch = useCallback(
-      (a: AntdLabeledValue, b: AntdLabeledValue) =>
+      (a: OptionItem, b: OptionItem) =>
         sortComparatorWithSearchHelper(
-          a,
-          b,
+          a as AntdLabeledValue,
+          b as AntdLabeledValue,
           inputValue,
-          sortSelectedFirst,
+          sortSelectedFirst as (
+            a: AntdLabeledValue,
+            b: AntdLabeledValue,
+          ) => number,
           sortComparator,
         ),
       [inputValue, sortComparator, sortSelectedFirst],
     );
 
     const sortComparatorForNoSearch = useCallback(
-      (a: AntdLabeledValue, b: AntdLabeledValue) =>
+      (a: OptionItem, b: OptionItem) =>
         sortComparatorForNoSearchHelper(
-          a,
-          b,
-          sortSelectedFirst,
+          a as AntdLabeledValue,
+          b as AntdLabeledValue,
+          sortSelectedFirst as (
+            a: AntdLabeledValue,
+            b: AntdLabeledValue,
+          ) => number,
           sortComparator,
         ),
       [sortComparator, sortSelectedFirst],
@@ -478,8 +499,16 @@ const AsyncSelect = forwardRef(
       }
     };
 
-    const handleFilterOption = (search: string, option: AntdLabeledValue) =>
-      handleFilterOptionHelper(search, option, optionFilterProps, filterOption);
+    // Forward-compat: TS 6.0 — antd FilterFunc makes option param optional
+    const handleFilterOption = (search: string, option?: OptionItem) =>
+      option
+        ? handleFilterOptionHelper(
+            search,
+            option as AntdLabeledValue,
+            optionFilterProps,
+            filterOption,
+          )
+        : true;
 
     const handleOnDropdownVisibleChange = (isDropdownVisible: boolean) => {
       setIsDropdownVisible(isDropdownVisible);
@@ -620,19 +649,19 @@ const AsyncSelect = forwardRef(
       }
     }, [isLoading, loading]);
 
-    const clearCache = () => {
+    const clearCache = useCallback(() => {
       fetchedQueries.current.clear();
       initialOptionsRef.current = EMPTY_OPTIONS;
       setAllValuesLoaded(false);
-    };
+    }, []);
 
     useImperativeHandle(
       ref,
       () => ({
-        ...(ref.current as RefSelectProps),
+        ...(innerRef.current as RefSelectProps),
         clearCache,
       }),
-      [ref],
+      [clearCache],
     );
 
     const getPastedTextValue = useCallback(
@@ -710,13 +739,16 @@ const AsyncSelect = forwardRef(
           mode={mappedMode}
           notFoundContent={isLoading ? t('Loading...') : notFoundContent}
           onBlur={handleOnBlur}
-          onDeselect={handleOnDeselect}
+          // Forward-compat: TS 6.0 widens SelectHandler's value param to unknown
+          onDeselect={
+            handleOnDeselect as (value: unknown, option: unknown) => void
+          }
           onOpenChange={handleOnDropdownVisibleChange}
-          // @ts-expect-error
+          // @ts-ignore — onPaste accepted in TS 6.0 but not in 5.4.5
           onPaste={onPaste}
           onPopupScroll={handlePagination}
           onSearch={showSearch ? handleOnSearch : undefined}
-          onSelect={handleOnSelect}
+          onSelect={handleOnSelect as (value: unknown, option: unknown) => void}
           onClear={handleClear}
           options={fullSelectOptions}
           optionRender={option => <Space>{option.label || option.value}</Space>}
@@ -734,7 +766,7 @@ const AsyncSelect = forwardRef(
           }
           oneLine={oneLine}
           {...props}
-          ref={ref}
+          ref={innerRef}
         />
       </StyledContainer>
     );

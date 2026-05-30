@@ -328,11 +328,14 @@ export const antdEnhancedIcons: Record<
   .filter(key => !EXCLUDED_ICONS.some(excluded => key.includes(excluded)))
   .reduce(
     (acc, key) => {
-      acc[key as AntdIconNames] = (props: IconType) => (
+      // Forward-compat: TS 6.0 detects that {...props} can override the
+      // explicit `component` because IconType inherits a wider `component`
+      // prop. Destructure it out so the explicit value always wins.
+      acc[key as AntdIconNames] = ({ component: _, ...rest }: IconType) => (
         <BaseIconComponent
           component={AntdIcons[key as AntdIconNames]}
           fileName={key}
-          {...props}
+          {...rest}
         />
       );
       return acc;

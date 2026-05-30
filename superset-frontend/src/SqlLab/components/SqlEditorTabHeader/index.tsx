@@ -242,7 +242,7 @@ const SqlEditorTabHeader: FC<Props> = ({ queryEditor }) => {
         <Input
           data-test="rename-tab-input"
           value={tabTitle}
-          onChange={(e) => setTabTitle(e.target.value)}
+          onChange={e => setTabTitle(e.target.value)}
           onPressEnter={handleRename}
           autoFocus
         />
